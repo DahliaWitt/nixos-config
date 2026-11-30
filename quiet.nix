@@ -59,12 +59,12 @@ let
         echo "$prev_p"
       }
 
-      last=255
+      last=0
       while true; do
         want=$(target_pwm $(( $(cat "$temp") / 1000 )))
         # Ramp up at once, down slowly, so Ryzen's temperature spikes don't
         # make the fan surge and drop.
-        if (( want < last - 2 )); then want=$(( last - 2 )); fi
+        if (( want < last - 3 )); then want=$(( last - 3 )); fi
         last=$want
         # Resume from suspend hands the fan back to the BIOS; take it again.
         if [ "$(cat "''${fan}_enable")" != 1 ]; then echo 1 > "''${fan}_enable"; fi
@@ -109,7 +109,7 @@ let
       done
       echo "$prev"
 
-      echo "$prev" | grep -viE 'apex|keyboard|smart device' | while IFS=: read -r idx name; do
+      { echo "$prev" | grep -viE 'apex|keyboard|smart device' || true; } | sort -u | while IFS=: read -r idx name; do
         [ -n "$idx" ] || continue
         echo "turning off:$name"
         orgb -d "$idx" -m off || orgb -d "$idx" -m static -c 000000 || orgb -d "$idx" -m direct -c 000000
