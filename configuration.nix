@@ -99,6 +99,30 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 5;
 
+  # Windows puts its own boot manager first in the firmware boot order, and
+  # this board mangles the "Linux Boot Manager" entries that bootctl writes
+  # (their disk path comes out zeroed). So on every boot, move the firmware
+  # entry that points at this ESP (systemd-boot, which lists Windows too) back
+  # to the front. A reboot from Linux then lands in Linux.
+  systemd.services.efi-boot-order = {
+    description = "Put systemd-boot first in the UEFI boot order";
+    wantedBy = [ "multi-user.target" ];
+    path = with pkgs; [ efibootmgr util-linux gnugrep gnused coreutils ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      esp=$(lsblk -no PARTUUID "$(findmnt -no SOURCE /boot)")
+      entry=$(efibootmgr | grep -i "$esp" | grep -iE 'BOOTX64\.EFI|systemd-bootx64\.efi' \
+        | head -1 | sed -E 's/^Boot([0-9A-Fa-f]{4}).*/\1/')
+      if [ -z "$entry" ]; then
+        echo "no firmware boot entry for ESP $esp" >&2
+        exit 1
+      fi
+      order=$(efibootmgr | sed -n 's/^BootOrder: //p')
+      if [ "''${order%%,*}" = "$entry" ]; then exit 0; fi
+      efibootmgr -o "$entry,$(echo "$order" | tr ',' '\n' | grep -vx "$entry" | paste -sd,)"
+    '';
+  };
+
   # Use latest kernel.
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.kernelParams = [ "nvidia.NVreg_TemporaryFilePath=/var/tmp" ];
