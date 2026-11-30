@@ -1,6 +1,6 @@
 # Quiet, dark operation: the box sits in a bedroom and runs work overnight.
 # Trades speed for noise: CPU boost off, a capped CPU fan curve, case fans
-# fixed low, and every RGB light except the keyboard off.
+# fixed low, and every RGB light off, keyboard included.
 #
 # Hardware (Gigabyte B450 I AORUS PRO WIFI):
 # - CPU fan: CPU_FAN header on the ITE IT8686E (pwm1/fan1). Mainline it87
@@ -86,8 +86,9 @@ let
     '';
   };
 
-  # Every OpenRGB device except the keyboard (and the NZXT box, which
-  # nzxtQuiet handles). The SDK server detects devices in the background
+  # Every OpenRGB device except the NZXT box, which nzxtQuiet handles.
+  # Devices without an "off" mode (the board, the Apex 7 keyboard) get set
+  # to black instead. The SDK server detects devices in the background
   # after it starts, so wait until the device list stops growing.
   rgbOff = pkgs.writeShellApplication {
     name = "rgb-off";
@@ -109,7 +110,7 @@ let
       done
       echo "$prev"
 
-      { echo "$prev" | grep -viE 'apex|keyboard|smart device' || true; } | sort -u | while IFS=: read -r idx name; do
+      { echo "$prev" | grep -viE 'smart device' || true; } | sort -u | while IFS=: read -r idx name; do
         [ -n "$idx" ] || continue
         echo "turning off:$name"
         orgb -d "$idx" -m off || orgb -d "$idx" -m static -c 000000 || orgb -d "$idx" -m direct -c 000000
