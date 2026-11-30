@@ -86,6 +86,7 @@ in
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
       ./remote.nix
+      ./quiet.nix
     ];
 
   # Bootloader.
@@ -321,7 +322,6 @@ in
 
   # NEW: Firmware updates
   services.fwupd.enable = true;
-  services.hardware.openrgb.enable = true;
 
   # Install Hack Nerd Font system-wide so it's available to all apps
   fonts.packages = with pkgs; [
